@@ -56,7 +56,8 @@ def analyze(data):
             accepted.append({"word": word, "points": score})
         seen.add(word)
     accepted.sort(key=lambda row: (-row["points"], row["word"]))
-    return {"rack": rack, "submissions": results, "ranking": accepted}
+    return {"top_words": [row["word"] for row in accepted if row["points"] == accepted[0]["points"]],
+            "rack": rack, "submissions": results, "ranking": accepted}
 
 
 def render(report):
@@ -69,4 +70,5 @@ def render(report):
         lines.extend(["", f'Best entry  {best["word"]}  ({best["points"]} points)'])
     if len(report["submissions"]) > 11:
         lines.append("See the JSON report for all entries.")
+    lines.append(f'Top words: {report["top_words"]}')
     return "\n".join(lines)

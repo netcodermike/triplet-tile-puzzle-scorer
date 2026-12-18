@@ -42,3 +42,22 @@ rejects({**one, "letter_values": {"a": 1, "A": 1}})
 rejects({**one, "letter_values": {"A": True}})
 
 print("Synthetic sample and edge cases passed.")
+
+root = Path(__file__).resolve().parent
+with TemporaryDirectory() as directory:
+    path = Path(directory) / "case.json"
+    data = json.loads((root / "sample.json").read_text(encoding="utf-8"))
+    data.update({'rack': 'CAT', 'letter_values': {'C': 1, 'A': 1, 'T': 1}, 'dictionary': ['CAT', 'ACT'], 'plays': ['cat', 'CAT', 'ACT']})
+    path.write_text(json.dumps(data), encoding="utf-8-sig")
+    args = [sys.executable, "app.py"] + [str(path)]
+    text = subprocess.check_output(args, cwd=root, timeout=30)
+    assert b"Top words:" in text
+    args.append("--json")
+    actual = json.loads(subprocess.check_output(args, cwd=root, timeout=30))
+    assert actual["top_words"] == ['ACT', 'CAT'], actual
+
+    data.update({'rack': 'AA'})
+    path.write_text(json.dumps(data), encoding="utf-8")
+    bad = subprocess.run(args, cwd=root, capture_output=True, timeout=30)
+    assert bad.returncode == 2 and bad.stderr and not bad.stdout, bad
+print("top_words and input validation passed.")
